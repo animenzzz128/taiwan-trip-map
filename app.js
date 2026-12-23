@@ -54,50 +54,42 @@ const gm=p=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponen
 const ll=p=>p.lat+','+p.lng;
 const dir=(a,b)=>`https://www.google.com/maps/dir/?api=1&origin=${ll(a)}&destination=${ll(b)}&travelmode=${dist(a,b)<1.2?'walking':'transit'}`;
 
-/* ---------- saving: this device, plus the page's shared data when signed in ---------- */
-const KEY='tw6-v2';let db=null,remote={},ready=false,waiting={},online='wait';
-const snapState=()=>JSON.parse(JSON.stringify({days:S.days,custom:S.custom}));
-function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(snapState()))}catch(e){}}
-function syncText(){const e=$('#sync');if(!e)return;e.textContent=online==='wait'?'正在读取上次的改动':online==='on'?'改动自动保存，换手机打开也在':online==='ro'?'你可以看，改动只留在这台设备':'改动存在这台设备。要换设备，点「分享」'}
-const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+/* ---------- saving: this device first, then the copy everyone with the link shares ---------- */
+const KEY='tw6-v2',API='https://tw-trip-map-sync-128.netlify.app/trip'+(/[?&]room=test/.test(location.search)?'?room=test':''),{merge,same}=TRIP;
+let online='wait',ver=-1,busySync=false,again=false,timer=0,lastTouch=0,fails=0;
+const copyOf=x=>JSON.parse(JSON.stringify(x));
 const lean=c=>({n:c.n,c:c.c,city:c.city,lat:c.lat,lng:c.lng,note:c.note||''});
-function put(path,val){ // one write at a time per document
- const w=waiting[path]??={busy:false,next:undefined};w.next={val};if(w.busy)return;
- (async()=>{w.busy=true;while(w.next){const v=w.next.val;w.next=undefined;try{const r=db.doc(path);v===null?await r.delete():await r.set(v)}catch(e){if(online==='on'){online='ro';syncText();toast('没有存上，改动先留在这台设备')}w.next=undefined}}w.busy=false})()}
-function push(){saveLocal();if(!db||!ready||online!=='on')return;
- for(const d of DAYS)if(!same(remote['days/'+d.id],S.days[d.id])){remote['days/'+d.id]=JSON.parse(JSON.stringify(S.days[d.id]));put('days/'+d.id,{items:S.days[d.id]})}
- for(const k in S.custom)if(!same(remote['places/'+k],lean(S.custom[k]))){remote['places/'+k]=lean(S.custom[k]);put('places/'+k,lean(S.custom[k]))}
- for(const k in remote)if(k.startsWith('places/')&&remote[k]&&!S.custom[k.slice(7)]){remote[k]=undefined;put(k,null)}}
-function commit(fn,msg){hist.push(snapState());if(hist.length>60)hist.shift();fn();S=clean(S);push();render();if(msg)toast(msg,true)}
-function undo(){const p=hist.pop();if(!p)return;S=clean(p);push();render();toast('已撤销')}
-async function connect(){
- try{db=window.claude&&claude.use?await claude.use('db'):null}catch(e){db=null}
- if(!db){online='off';syncText();return}
- const got={},timer=setTimeout(()=>{if(!ready){online='off';syncText()}},10000);
- const apply=()=>{if(!got.days||!got.places)return;clearTimeout(timer);const before=snapState(),first=!ready;
-  const days={};for(const d of DAYS)days[d.id]=got.days[d.id]||(first?seed().days[d.id]:S.days[d.id]);
-  for(const p in waiting)if(waiting[p].busy)return; // our own newer edit is still on its way
-  const n=clean({days,custom:got.places});
-  for(const d of DAYS)remote['days/'+d.id]=got.days[d.id]?JSON.parse(JSON.stringify(n.days[d.id])):undefined;
-  for(const k in remote)if(k.startsWith('places/')&&!n.custom[k.slice(7)])delete remote[k];
-  for(const k in n.custom)remote['places/'+k]=lean(n.custom[k]);
-  ready=true;online='on';syncText();
-  if(!same(before.days,n.days)||!same(Object.keys(before.custom),Object.keys(n.custom))){
-   if(first&&hist.length){hist.push(before);toast('已载入上次保存的行程，撤销可以找回刚才的改动',true)}
-   S=n;saveLocal();render()}};
- const fail=()=>{clearTimeout(timer);if(!ready){online='off';syncText()}};
- const sub=(c,f)=>{try{db.collection(c).onSnapshot(s=>{if(s.metadata&&s.metadata.fromCache)return;const o={};s.docs.forEach(d=>{const v=d.data();o[d.id]=f?v:(v&&v.items)});got[c]=o;apply()},fail)}catch(e){fail()}};
- sub('days',false);sub('places',true);
-}
+const snapState=()=>copyOf({days:S.days,custom:Object.fromEntries(Object.entries(S.custom).sort((x,y)=>x[0]<y[0]?-1:1).map(([k,c])=>[k,lean(c)]))});
+let base=(s=>({days:s.days,custom:{}}))(seed()); // the shared copy as this device last saw it
+function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify({...snapState(),base}))}catch(e){}}
+function syncText(){const e=$('#sync');if(e)e.textContent=online==='wait'?'正在读取大家的最新改动':online==='on'?'打开这个链接的人都能改，改动会互相同步':'暂时连不上，改动先留在这台设备，连上后自动补发'}
+function commit(fn,msg){const b=snapState();fn();S=clean(S);hist.push({b,a:snapState()});if(hist.length>60)hist.shift();saveLocal();render();if(msg)toast(msg,true);sync()}
+function undo(){const h=hist.pop();if(!h)return;S=clean(merge(h.a,h.b,snapState()));saveLocal();render();toast('已撤销');sync()}
+const editing=()=>drag||(Date.now()-lastTouch<15000&&/INPUT|SELECT/.test((document.activeElement||{}).tagName));
+['input','focusin'].forEach(k=>document.addEventListener(k,()=>lastTouch=Date.now()));
+function changed(x,y){const d=DAYS.filter(d=>!same(x.days[d.id],y.days[d.id])).map(d=>d.n+' 号');return d.length?d.join('、')+' 的行程有新改动':same(x.custom,y.custom)?'':'有人加了或改了地点'}
+async function sync(){
+ clearTimeout(timer);if(busySync){again=true;return}if(document.hidden&&same(snapState(),base))return;
+ busySync=true;again=false;const sent=snapState(),mine=!same(sent,base),ac=new AbortController(),stop=setTimeout(()=>ac.abort(),12000);
+ try{
+  const r=await fetch(mine?API:API+(API.includes('?')?'&':'?')+'v='+encodeURIComponent(ver),mine?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({base,mine:sent}),signal:ac.signal}:{signal:ac.signal});
+  if(!r.ok)throw Error('sync '+r.status);const j=await r.json();
+  while(editing())await new Promise(f=>setTimeout(f,400));
+  if(j.days||ver===-1){
+   const got=j.days?{days:j.days,custom:j.custom}:base,from=mine?sent:base,now=snapState();
+   S=clean(merge(from,now,got));base=copyOf(got);const next=snapState();ver=j.v;
+   if(!same(now,next)){const t=changed(now,next);if(ui.form)grab();render();if(t&&online==='on')toast(t)}
+   saveLocal()}
+  fails=0;if(online!=='on'){online='on';syncText()}if(!same(snapState(),base))again=true;
+ }catch(e){fails++;if(online!=='off'){online='off';syncText()}}
+ clearTimeout(stop);busySync=false;
+ timer=setTimeout(sync,fails?Math.min(60000,4000*2**fails):again?150:Date.now()-lastTouch<300000?4000:12000)}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){lastTouch=Date.now();sync()}});addEventListener('online',sync);document.addEventListener('pointerdown',()=>{lastTouch=Date.now()});
 
 /* ---------- booking and share link ---------- */
 const booked=(id,day)=>{const b=BOOK[id];return b&&b.d&&(!day||b.d===day)?b:null};
 const isFull=id=>!!(BOOK[id]&&BOOK[id].full);
 const bookBtn=(id,big)=>{const b=BOOK[id];if(!b)return'';const c='btn bk'+(big?' pri':'');if(b.full)return big?`<a class="btn bk" href="tel:${b.tel}">打电话问当天空位</a>`:'';if(!b.u)return`<a class="${c}" href="tel:${b.tel}">电话订位</a>`;return`<a class="${c}" href="${b.u}" target="_blank" rel="noopener">${b.d?'店家订位页':b.l||'订位'}</a>`};
-const enc=o=>btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
-const dec=s=>JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))));
-function shareURL(){const o={d:DAYS.map(d=>S.days[d.id].map(x=>[x.id,x.t]))};if(Object.keys(S.custom).length)o.c=S.custom;return location.href.split('#')[0]+'#p='+enc(o)}
-function fromLink(){const m=/^#p=([\w-]+)$/.exec(location.hash);if(!m)return false;try{const o=dec(m[1]),days={};DAYS.forEach((d,i)=>days[d.id]=(o.d[i]||[]).map(([id,t])=>({id,t})));const n=clean({days,custom:o.c||{}}),before=snapState();history.replaceState(null,'',location.pathname+location.search);if(!same(before,n)){hist.push(before);S=n;saveLocal();return true}}catch(e){toast('这个链接里的行程读不出来')}return false}
 
 /* ---------- panel ---------- */
 const ICON={grip:'<svg viewBox="0 0 12 18" aria-hidden="true" fill="currentColor"><circle cx="3" cy="3" r="1.6"/><circle cx="9" cy="3" r="1.6"/><circle cx="3" cy="9" r="1.6"/><circle cx="9" cy="9" r="1.6"/><circle cx="3" cy="15" r="1.6"/><circle cx="9" cy="15" r="1.6"/></svg>',more:'<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h12M4 14h12"/><circle cx="8" cy="6" r="2.2" fill="var(--panel)"/><circle cx="13" cy="14" r="2.2" fill="var(--panel)"/></svg>',x:'<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3l12 12M15 3L3 15"/></svg>'};
@@ -127,7 +119,7 @@ function poolHTML(){const f=ui.form;return`<div class="filters"><input id="q" ty
  ${f?`<form class="form" id="form"><label>名字<input name="n" required maxlength="60" value="${esc(f.n||'')}"></label><label>类型<select name="c">${['eat','cafe','shop','temple','street','sight','night'].map(k=>`<option value="${k}"${f.c===k?' selected':''}>${CAT[k]}</option>`).join('')}</select></label><label>位置<input name="ll" placeholder="25.0421, 121.5510" value="${esc(f.ll||'')}"></label><p class="sm mut" style="margin:0">可以粘贴经纬度或带 @ 坐标的 Google 地图长链接，也可以直接在地图上点。</p><label>备注<input name="note" maxlength="300" value="${esc(f.note||'')}"></label><div class="act"><button type="button" class="btn" data-a="pick">${ui.pick?'在地图上点一下':'在地图上选'}</button><button class="btn pri">加进来</button><button type="button" class="btn" data-a="noform">取消</button></div></form>`:'<button class="btn" data-a="form">加一个自己找到的地方</button>'}<div id="pitems">${poolItems()}</div>`}
 const see=(a,t)=>`<button class="lk" data-a="area" data-v="${a}">${t||'在地图上看'}</button>`,one=(id,t)=>`<button class="lk" data-a="sel" data-v="${id}">${t||esc(place(id).n)}</button>`;
 function tipsHTML(){const bk=(id,s)=>`<div class="tip"><b>${esc(place(id).n)}</b><p>${s}</p><div class="rowlinks">${bookBtn(id)}${one(id,'看详情')}</div></div>`;return`<h2>订位</h2><p class="mut">空位是 12 月 22 日按两个人查的，会变，以订位页为准。</p>
-${bk('jijia','已订周五 17:00。雞家莊有两家，排的是能线上订位的長春路本店，另一家六條店在 700 米内，出门前对一下订位讯息。')}
+${bk('jijia','已订周五 17:00。长春路本店。')}
 ${bk('shaojiu','已订周六 20:30。')}
 ${bk('barmood2','周六燒鳩吃完就在旁边。查的时候 21:30 和 23:30 还有位，排的是 23:30。')}
 ${bk('barmood','24 到 26 号线上全满，所以改排周一 23:00。')}
@@ -182,10 +174,10 @@ const A={
  cat(v){ui.cat=v;render()},form(){ui.form={};render();const i=$('#form input');i&&i.focus()},noform(){ui.form=false;ui.pick=null;render();if(window.MAP)MAP.pick(false)},
  pick(){grab();ui.pick=true;render();if(window.MAP)MAP.pick(true)},
  kill(v){ui.sel=null;commit(()=>{for(const d in S.days)S.days[d]=S.days[d].filter(x=>x.id!==v);delete S.custom[v]},'已删掉')},
- reset(){commit(()=>{S.days=seed().days},'每天的安排回到最初建议，自己加的地方还在')},
+ reset(){commit(()=>{S.days=seed().days},'所有人的行程都回到最初建议，自己加的地方还在')},
  area(v){const a=AREA[v];if(window.MAP)MAP.fly(a[0],a[1],a[2]);if(innerWidth<=820)$('#body').scrollTop=0},
  fly(v){if(window.MAP)MAP.home(v)},zoom(v){if(window.MAP)MAP.zoom(+v)},tilt(){if(window.MAP)MAP.tilt()},
- async share(){const u=shareURL();try{await navigator.clipboard.writeText(u);toast('链接已复制，用手机打开就是现在这份行程')}catch(e){showText('长按下面的链接复制。',u)}},
+ async share(){const u=location.href.split(/[?#]/)[0];try{await navigator.clipboard.writeText(u);toast('链接已复制，对方打开就能看和改')}catch(e){showText('长按下面的链接复制。',u)}},
  async copy(){try{await navigator.clipboard.writeText(copyText());toast('行程已复制')}catch(e){showText('长按下面的文字复制。',copyText())}}};
 function showText(s,t){const b=$('#body');b.innerHTML='<p></p><pre style="white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;user-select:all"></pre>';b.querySelector('p').textContent=s;b.querySelector('pre').textContent=t}
 function grab(){const f=$('#form');if(f)ui.form=Object.fromEntries(new FormData(f))}
@@ -194,7 +186,7 @@ document.addEventListener('change',e=>{const t=e.target;if(t.dataset.move&&t.val
 document.addEventListener('input',e=>{if(e.target.id==='q'){ui.q=e.target.value;$('#pitems').innerHTML=poolItems();if(window.MAP)MAP.update()}});
 document.addEventListener('submit',e=>{e.preventDefault();grab();const f=ui.form,m=/@(-?\d+\.\d+),(-?\d+\.\d+)/.exec(f.ll)||/(-?\d+\.\d+)\s*[,，]\s*(-?\d+\.\d+)/.exec(f.ll||'');
  if(!m||+m[1]<21.5||+m[1]>25.8||+m[2]<119||+m[2]>122.6){toast('还缺位置。在地图上点一下，或粘贴台湾境内的经纬度');return}
- const id='u'+Date.now().toString(36);ui.form=false;ui.pick=null;if(window.MAP)MAP.pick(false);
+ const id='u'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);ui.form=false;ui.pick=null;if(window.MAP)MAP.pick(false);
  commit(()=>{S.custom[id]={n:f.n,c:f.c,lat:+m[1],lng:+m[2],note:f.note}},f.n+' 加进来了，在「没排进去」里');A.sel(id)});
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='z'&&!/INPUT|SELECT/.test(e.target.tagName)){e.preventDefault();undo()}if(e.key==='Escape'){if(drag)endDrag(null);else if(ui.pick)A.noform();else if(ui.sel)A.close()}});
 
@@ -217,11 +209,10 @@ function endDrag(ok){const d=drag;drag=null;if(!d)return;clearInterval(d.sc);doc
 document.addEventListener('pointerup',e=>{if(drag&&e.pointerId===drag.pid)endDrag(true)});document.addEventListener('pointercancel',()=>{if(drag)endDrag(null)});
 
 /* ---------- start ---------- */
-function start(h){if(h&&h.S){S=clean(h.S);Object.assign(ui,h.ui||{});ui.pick=null}else try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.days)S=clean(s)}catch(e){}
- const linked=fromLink();
+function start(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.days){S=clean(s);if(s.base&&s.base.days)base=s.base}}catch(e){}
+ if(location.hash)history.replaceState(null,'',location.pathname+location.search);
  $('#legend').innerHTML=['eat','cafe','shop','temple','street','night','sight'].map(k=>`<span class="${k}" style="--c:var(--${k})"><i class="dot"></i>${CAT[k]}</span>`).join('');
- render();syncText();connect();if(linked)toast('已打开链接里的行程',true);
+ render();syncText();sync();
  const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js';const lib=new Promise((ok,no)=>{s.onload=ok;s.onerror=no});document.body.append(s);
  Promise.all([fetch('geo.json').then(r=>{if(!r.ok)throw Error('geo '+r.status);return r.json()}),lib]).then(([g])=>buildMap(g)).catch(e=>{console.error(e);noMap()})}
 function noMap(){$('#load').textContent='3D 地图没能打开，左边的行程照样能看能改。换个浏览器或刷新再试。';$('#gl').style.display='none'}
-try{window.claude?.hot?.snapshot?.(()=>({S:snapState(),ui:{day:ui.day,tab:ui.tab,sel:ui.sel}}))}catch(e){}
