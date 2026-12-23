@@ -82,8 +82,8 @@ let routes=[],runner=new T.Mesh(new T.SphereGeometry(1,16,12),new T.MeshBasicMat
 function legPath(a,b){const[x0,z0]=XY(a.lat,a.lng),[x1,z1]=XY(b.lat,b.lng),L=Math.hypot(x1-x0,z1-z0),o=[];
  if(L>100){const inn=hsrL.filter(p=>p[1]>Math.min(z0,z1)+4&&p[1]<Math.max(z0,z1)-4);if(z0>z1)inn.reverse();[[x0,z0],...inn,[x1,z1]].forEach(p=>o.push([p[0],.2,p[1]]));return o}
  const n=20,h=Math.min(L*.22,2.5);for(let i=0;i<=n;i++){const t=i/n;o.push([x0+(x1-x0)*t,Math.sin(Math.PI*t)*h+.004,z0+(z1-z0)*t])}return o}
-function setRoute(animate){const ds=ui.day==='all'?DAYS.map(d=>d.id):[ui.day],s=ds.map(d=>d+S.days[d].map(x=>x.id)).join('|');if(s===sig&&!animate)return;const fresh=animate||!sig;sig=s;routes.forEach(r=>{sc.remove(r);r.geometry.dispose();r.material.dispose()});routes=[];
- ds.forEach(d=>{const a=S.days[d].map(x=>place(x.id));let path=[];for(let i=1;i<a.length;i++)if(dist(a[i-1],a[i])>.005)path=path.concat(legPath(a[i-1],a[i]));if(path.length>1){const r=fat([path],{w:ui.day==='all'?2:3.4,c:C.route,ord:12,depth:false,op:ui.day==='all'?.45:.85});r.userData.path=path;routes.push(r)}});
+function setRoute(animate){const ds=ui.day==='all'?DAYS.map(d=>d.id):[ui.day],full=d=>[ENDS[d][0],...S.days[d].map(x=>x.id),ENDS[d][1]].filter((x,i,l)=>x&&x!==l[i-1]).map(place),s=ds.map(d=>d+full(d).map(p=>p.id+p.lat)).join('|');if(s===sig&&!animate)return;const fresh=animate||!sig;sig=s;routes.forEach(r=>{sc.remove(r);r.geometry.dispose();r.material.dispose()});routes=[];
+ ds.forEach(d=>{const a=full(d);let path=[];for(let i=1;i<a.length;i++)if(dist(a[i-1],a[i])>.005)path=path.concat(legPath(a[i-1],a[i]));if(path.length>1){const r=fat([path],{w:ui.day==='all'?2:3.4,c:C.route,ord:12,depth:false,op:ui.day==='all'?.45:.85});r.userData.path=path;routes.push(r)}});
  prog=fresh&&ui.day!=='all'&&!calm()?0:1;wake()}
 
 /* camera */
@@ -155,7 +155,7 @@ window.MAP={
   allPlaces().forEach(p=>{ids.add(p.id);const q=pinFor(p),d=dayOf(p.id),i=inDay?inDay.indexOf(p.id):-1,sel=ui.sel===p.id,used=S.days&&DAYS.some(x=>S.days[x.id].some(y=>y.id===p.id));
    let to=.55,pri=4;if(i>=0){to=1;pri=1}else if(!inDay&&used){to=.8;pri=2}else if(!inDay)to=.6;
    if(ui.tab==='pool'){const m=!d&&p.c!=='move'&&match(p);if(i<0){to=m?.85:.35;pri=m?2:5}}
-   if(p.c==='move'&&i<0&&!sel){to=inDay?0:.45;pri=6}if(sel){to=1.35;pri=0}
+   if(inDay&&i<0&&ENDS[ui.day].includes(p.id)){to=.9;pri=2}else if(p.c==='move'&&i<0&&!sel){to=inDay?0:.45;pri=6}if(sel){to=1.35;pri=0}
    q.to=to;q.pri=pri;const hot=to>=.8;q.m.material=PM[p.c+(hot?'':'2')];q.m.renderOrder=pri===0?25:hot?20:14;
    q.n=i>=0?String(i+1):'';if(q.num.e.textContent!==q.n){q.num.e.textContent=q.n;q.num.w=0}const html=esc(p.n),cls='lb pl'+(pri<2?' hi':'')+(sel?' sel':'');if(q.html!==html||q.cls!==cls){q.html=html;q.cls=cls;q.lab.e.innerHTML=html;q.lab.e.className=cls+(q.lab.on?' on':'');q.lab.w=0}order.push(q)});
   for(const k in pins)if(!ids.has(k)){sc.remove(pins[k].m);pins[k].lab.e.remove();pins[k].num.e.remove();delete pins[k]}

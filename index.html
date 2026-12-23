@@ -61,6 +61,9 @@ ol,ul{list-style:none;margin:0;padding:0}
 .more{width:44px;height:44px;border-radius:8px;display:grid;place-items:center;color:var(--mut)}.more:hover{background:var(--soft);color:var(--ink)}
 .leg{margin-left:42px;font-size:13px;color:var(--mut);border-left:2px dotted var(--line);padding:1px 0 1px 12px}
 .leg a{color:inherit}
+.anch{padding:8px 0 8px 32px;font-size:15px}.anch b{font-size:16px}.anch .lk{min-height:44px}.chk{background:var(--soft);border-radius:10px;padding:10px 14px;margin:0 0 12px;font-size:15px}.chk .rowlinks{gap:8px;margin:8px 0 2px}.chk .flag{margin-top:6px;font-size:15px}
+.route{margin-top:10px}.route summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;text-decoration:underline;text-underline-offset:3px}.route p{margin:0 0 8px}.route li+li{margin-top:8px}.route .btn{display:block;text-decoration:none;color:inherit;height:auto;padding:10px 12px;white-space:normal}.route .btn span{display:block;font-weight:400;font-size:14px;margin-top:2px}.next{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-top:10px;font-weight:700}.next .btn{text-decoration:none;display:inline-flex;align-items:center;white-space:nowrap}
+.srch{display:flex;gap:8px}.srch input{flex:1;min-width:0}.found{border:1px solid var(--line);border-radius:8px;max-height:260px;overflow:auto}.found li+li{border-top:1px solid var(--line)}.found button{width:100%;padding:10px 12px;display:block}.found button:hover{background:var(--soft)}.found .meta{display:block}
 .edit{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 6px 8px 32px}
 .edit label{font-size:14px;color:var(--mut);display:flex;gap:6px;align-items:center}
 input,select{height:44px;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:0 10px;font-size:16px;max-width:100%}
@@ -104,6 +107,8 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:inherit}
 .grp button{min-width:44px;height:44px;padding:0 13px;font-size:15px;font-weight:500;text-align:center}.grp button:hover{background:var(--soft)}
 #card{position:absolute;left:18px;bottom:18px;width:min(380px,calc(100% - 36px));max-height:calc(100% - 100px);overflow:auto;background:var(--panel);border-radius:14px;box-shadow:var(--shadow);padding:16px 18px;transform:translateY(14px);opacity:0;visibility:hidden;transition:transform .22s cubic-bezier(.2,.8,.3,1),opacity .18s,visibility .2s}
 #card.on{transform:none;opacity:1;visibility:visible}
+#card figure{margin:-16px -18px 12px}#card figure img{width:100%;height:190px;object-fit:cover;display:block;background:var(--soft)}#card figcaption{font-size:12px;opacity:.7;padding:4px 18px 0}#card .x{background:var(--panel)}
+.th{float:right;width:88px;height:72px;object-fit:cover;border-radius:8px;margin:2px 0 4px 10px;background:var(--soft)}.main::after{content:'';display:block;clear:both}
 #card h2{padding-right:44px;overflow-wrap:anywhere}#card .x{position:absolute;right:8px;top:8px;width:44px;height:44px;border-radius:8px;display:grid;place-items:center}
 .hrs{display:grid;grid-template-columns:repeat(6,1fr);gap:3px;margin:8px 0 10px}
 .hrs div{background:var(--soft);border-radius:6px;padding:4px 2px;text-align:center;font-size:13px;line-height:1.35}.hrs div.off{color:var(--bad)}.hrs div.cur{box-shadow:inset 0 0 0 2px var(--acc)}.hrs b{display:block}
@@ -122,7 +127,7 @@ body.drag{user-select:none;cursor:grabbing}
  #map{grid-row:1}#side{grid-row:2;border:0}
  header{padding:8px 16px 2px}h1{font-size:26px}#days{padding:4px 12px 6px;gap:3px}.day{height:50px}.day b{font-size:17px}
  #tabs{padding:0 8px}#body{padding:12px 16px 40px}
- #legend{display:none}#ctl{right:8px;top:8px}#card{position:fixed;z-index:20;left:0;bottom:0;width:100%;max-height:56dvh;padding:14px 16px 18px;border-radius:16px 16px 0 0}
+ #legend{display:none}#ctl{right:8px;top:8px}#card{position:fixed;z-index:20;left:0;bottom:0;width:100%;max-height:56dvh;padding:14px 16px 18px;border-radius:16px 16px 0 0}#card figure{margin:-14px -16px 12px}#card figcaption{padding:4px 16px 0}
  .grp button{padding:0 10px}
  #osm{bottom:auto;top:4px;left:4px;right:auto}
 }
@@ -152,6 +157,7 @@ body.drag{user-select:none;cursor:grabbing}
 <div id="toast" role="status"></div>
 <script src="data.js"></script>
 <script src="merge.js"></script>
+<script src="opt.js"></script>
 <script src="app.js"></script>
 <script src="map.js"></script>
 <script>start()</script>
