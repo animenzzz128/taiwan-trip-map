@@ -126,7 +126,7 @@ yongkang|永康街|street|tp|大安|25.0331|121.5299||?||朋友清单里的点|
 danshui|淡水老街|street|tp|淡水|25.1700|121.4400||?||朋友清单里的点|
 jiufen|九份老街|street|tp|瑞芳|25.1099|121.8452||?||朋友清单里的点，至少半天|
 jijia|雞家莊 長春路本店|eat|tp|中山|25.0550|121.5261|4.2|11:30-21:30||12/25 17:00 已订位。長春路 55 號|NT$600–800
-shaojiu|燒鳩 刺身串燒夜食|eat|tp|東區|25.0453|121.5475|4.7|18:00-01:00|五六17:30-03:00;日17:30-01:00|12/26 20:30 已订位。市民大道四段 85 號|
+shaojiu|燒鳩 刺身串燒夜食|eat|tp|東區|25.0453|121.5475|4.7|18:00-01:00|五六17:30-03:00;日17:30-01:00|12/26 19:30 已订位。市民大道四段 85 號|
 barmood2|Bar Mood 2.0|eat|tp|東區|25.0439|121.5467||~没查到，线上订位最晚到 23:30||Bar Mood 的二店，在本店对面。26 号查到 21:30 和 23:30 还有位，燒鳩吃完想续摊可以来|
 longshan|艋舺龍山寺|temple|tp|萬華|25.0373|121.4999|4.5|06:00-22:00||台北最有代表性的庙，晚上点灯后更好看|
 xiahai|霞海城隍廟|temple|tp|大稻埕|25.0556|121.5102|4.6|07:00-19:00||迪化街上，求姻缘拜月老出名|
@@ -169,13 +169,13 @@ const PLAN0={"d24":"tpe 20:00,hotel 21:45,fangjia 22:15,yuanhuan 22:40,liuyuzai 
 const PLAN={
  d24:'tpe 20:00,hotel 21:45,fangjia 22:15,ningxia 22:55,liuyuzai 23:35',
  d25:'xiahai 09:45,dihua 10:20,storywear 11:05,inf 11:35,zhuomo 12:05,yuanhuan 13:00,beifeng 13:45,neuf 14:35,georgia 15:05,s0416 15:35,wearpractice 16:05,jijia 17:00,longshan 18:55,woodstuck 20:00',
- d26:'andong 10:10,songyan 11:05,wanmian 12:15,beams 13:10,fujin 13:40,fujintree 14:05,fujinst 14:55,ionism 15:35,goodcave 16:05,phantaci 16:35,invincible 17:05,juice 17:35,plainme 18:05,onefifteen 18:40,shaojiu 20:30',
+ d26:'andong 10:10,songyan 11:05,wanmian 12:15,beams 13:10,fujin 13:40,fujintree 14:05,fujinst 14:55,ionism 15:35,goodcave 16:05,phantaci 16:35,invincible 17:05,juice 17:35,plainme 18:05,onefifteen 18:40,shaojiu 19:30',
  d27:'tms 08:00,hsrtn 10:00,htn 10:50,achuan 11:15,yejia 11:35,linjia 12:15,woniu 12:40,hayashi 13:05,kongtn 13:50,zhaimen 14:25,fuzhong 15:15,tiantan 15:45,wumiao 16:25,dathou 16:50,huangjia 17:20,shennong 18:00,huxu 18:35,haian 19:20',
  d28:'atang 08:00,shuwu 09:05,zhoushi 10:10,kaitai 11:00,apstreet 11:25,taiyang 12:30,dingfufa 13:05,htn 13:55,hsrtn 15:00,tms 16:55,htp 17:30,yatou 18:05,juanjuan 18:45,haiwang 19:05,shannei 19:45',
  d29:'azong 07:55,baoan 08:40,kongtp 09:15,htp 10:05,tms 11:00,tpe 12:15'};
 const BOOK={
  jijia:{u:'https://inline.app/booking/-O4jENBnUuyiXaEP19PS:inline-live-3/-O4jENVOBKMIe6_beV6y',d:'d25',t:'17:00'},
- shaojiu:{u:'https://inline.app/booking/shaojiu',d:'d26',t:'20:30'},
+ shaojiu:{u:'https://inline.app/booking/shaojiu',d:'d26',t:'19:30'},
  sanhu:{u:'https://www.google.com/maps/reserve/v/dine/c/kE5gaJ-vCFg'},
  barmood:{u:'https://www.google.com/maps/reserve/v/dine/c/eZj8SezG-b0'},
  barmood2:{u:'https://inline.app/groups/moodtw'},
