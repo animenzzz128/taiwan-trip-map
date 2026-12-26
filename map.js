@@ -96,9 +96,9 @@ let w=1,h=1;function size(){w=box.clientWidth;h=box.clientHeight;if(!w||!h)retur
 new ResizeObserver(size).observe(box);
 
 /* loop runs only while something moves */
-let run=false,last=0;const wake=()=>{if(!run){run=true;last=performance.now();requestAnimationFrame(frame)}};
+let run=false,last=0;const wake=()=>{if(!run&&!mapOff()){run=true;last=performance.now();requestAnimationFrame(frame)}};
 const sm=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)};
-function frame(now){const real=Math.min(.4,Math.max(0,(now-last)/1000)),dt=Math.min(.05,real);last=now;let busy=false;
+function frame(now){if(mapOff()){run=false;return}const real=Math.min(.4,Math.max(0,(now-last)/1000)),dt=Math.min(.05,real);last=now;let busy=false;
  if(fly){fly.t+=real/fly.dur;const t=Math.min(1,fly.t),e=t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2,f=fly.from,o=fly.to,ld=Math.log(f.d)+(Math.log(o.d)-Math.log(f.d))*e+Math.sin(Math.PI*e)*fly.bump;let da=o.a-f.a;da=Math.atan2(Math.sin(da),Math.cos(da));
   cur.x=f.x+(o.x-f.x)*e;cur.z=f.z+(o.z-f.z)*e;cur.d=Math.exp(ld);cur.a=f.a+da*e;cur.p=f.p+(o.p-f.p)*e;if(t>=1)fly=null;busy=true}
  else{const k=calm()?1:1-Math.exp(-real*11);for(const q of['x','z','a','p'])cur[q]+=(tgt[q]-cur[q])*k;cur.d*=Math.pow(tgt.d/cur.d,k);if(Math.abs(tgt.x-cur.x)+Math.abs(tgt.z-cur.z)>cur.d*2e-4||Math.abs(tgt.d/cur.d-1)>5e-4||Math.abs(tgt.a-cur.a)+Math.abs(tgt.p-cur.p)>5e-4)busy=true}
@@ -141,7 +141,7 @@ cv.addEventListener('pointermove',e=>{const p=pts.get(e.pointerId);if(!p)return;
  pts.set(e.pointerId,[e.clientX,e.clientY]);lim();wake()});
 function pan(dx,dy){const k=2*Math.tan(cam.fov*Math.PI/360)*tgt.d/h,c=Math.cos(tgt.a),s=Math.sin(tgt.a),x=-dx*k,z=-dy*k/Math.max(.35,Math.cos(tgt.p));tgt.x+=x*c+z*s;tgt.z+=-x*s+z*c}
 const up=e=>{if(!pts.delete(e.pointerId))return;if(!moved&&e.type==='pointerup')tap(e)};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
-function tap(e){if(ui.pick){const q=ground(e.clientX,e.clientY);if(q){const[a,b]=INV(q[0],q[1]);grab();ui.form.ll=a.toFixed(5)+', '+b.toFixed(5);ui.pick=null;MAP.pick(false);render();toast('位置选好了，填个名字就能加')}return}
+function tap(e){if(ui.pick){const q=ground(e.clientX,e.clientY);if(q){const[a,b]=INV(q[0],q[1]);grab();ui.form.ll=a.toFixed(5)+', '+b.toFixed(5);ui.pick=null;MAP.pick(false);ui.map=false;render();toast('位置选好了，填个名字就能加')}return}
  const r=cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;let best=null,bd=26;
  for(const c of cities){if(!c.g.visible)continue;for(const y of[0,.5,1]){v3.set(c.g.position.x,c.top*c.g.scale.y*y,c.g.position.z).project(cam);if(Math.hypot((v3.x+1)/2*w-mx,(1-v3.y)/2*h-my)<30){MAP.home(c.k);return}}}
  for(const k in pins){const q=pins[k];if(!q.m.visible)continue;v3.copy(q.m.position);v3.y=q.m.scale.x*2.6;v3.project(cam);const d=Math.hypot((v3.x+1)/2*w-mx,(1-v3.y)/2*h-my)-(q.to>.7?6:0);if(d<bd){bd=d;best=k}}
@@ -161,7 +161,7 @@ window.MAP={
   for(const k in pins)if(!ids.has(k)){sc.remove(pins[k].m);pins[k].lab.e.remove();pins[k].num.e.remove();delete pins[k]}
   order.sort((a,b)=>a.pri-b.pri);setRoute(false);wake()},
  day(v){setRoute(true);if(v==='all')return MAP.home('tw');const c=DAYS.find(x=>x.id===v).city,a=S.days[v].map(x=>place(x.id)).filter(p=>p.city===c&&p.c!=='move');if(!a.length)return MAP.home(c);
-  let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;a.forEach(p=>{const[x,z]=XY(p.lat,p.lng);x0=Math.min(x0,x);x1=Math.max(x1,x);z0=Math.min(z0,z);z1=Math.max(z1,z)});const asp=w/h,d=Math.max(1.5,(x1-x0)*1.25/(.65*asp),(z1-z0)*1.25*.75/.65)*1.25;goto_((x0+x1)/2,(z0+z1)/2+d*.03,Math.min(d,60),.85)},
+  let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;a.forEach(p=>{const[x,z]=XY(p.lat,p.lng);x0=Math.min(x0,x);x1=Math.max(x1,x);z0=Math.min(z0,z);z1=Math.max(z1,z)});const asp=w/h,d=Math.max(1.5,(x1-x0)*1.25/(.65*asp),(z1-z0)*1.25*.75/.65)*(w<500?1:1.25);goto_((x0+x1)/2,(z0+z1)/2+d*.03,Math.min(d,60),.85)},
  focus(id){const p=place(id);if(!p)return;const[x,z]=XY(p.lat,p.lng),d=Math.min(Math.max(cur.d,.8),1.25);goto_(x,z+(w<820?d*.13:d*.06),d,.92)},
  fly(a,b,d){flyTo(a,b,d,.92)},home(k){const q=HOME[k];if(k==='tw')goto_(hx,hz,560*fit(),.72);else flyTo(q[0],q[1],q[2],q[3])},
  zoom(s){stopFly();tgt.d*=s>0?1.7:1/1.7;lim();wake()},

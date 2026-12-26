@@ -6,7 +6,7 @@
 <meta name="description" content="台北、台南行程的 3D 互动地图：小吃、咖啡店、寺庙、老街和台湾设计师品牌，可以拖动改每天的顺序。">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0d6b53">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
@@ -122,14 +122,36 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:inherit}
 .ghost{position:fixed;z-index:60;pointer-events:none;background:var(--panel);box-shadow:var(--shadow);border-radius:10px;padding:10px 14px;font-weight:700;max-width:260px;transform:rotate(-2deg)}
 .dragging{opacity:.35}
 body.drag{user-select:none;cursor:grabbing}
+#extra{display:contents}#menu,#pull,#shade{display:none}
 @media (max-width:820px){
- #app{grid-template-columns:1fr;grid-template-rows:42dvh 1fr}
- #map{grid-row:1}#side{grid-row:2;border:0}
- header{padding:8px 16px 2px}h1{font-size:26px}#days{padding:4px 12px 6px;gap:3px}.day{height:50px}.day b{font-size:17px}
- #tabs{padding:0 8px}#body{padding:12px 16px 40px}
- #legend{display:none}#ctl{right:8px;top:8px}#card{position:fixed;z-index:20;left:0;bottom:0;width:100%;max-height:56dvh;padding:14px 16px 18px;border-radius:16px 16px 0 0}#card figure{margin:-14px -16px 12px}#card figcaption{padding:4px 16px 0}
- .grp button{padding:0 10px}
- #osm{bottom:auto;top:4px;left:4px;right:auto}
+ #app{display:block}
+ #side{height:100dvh;border:0;padding-top:env(safe-area-inset-top)}.weave{height:5px}
+ header{padding:4px 8px 2px 16px;position:relative;z-index:5}h1{font-size:20px}
+ #menu{display:block}#extra{display:none;position:absolute;right:8px;top:48px;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:6px;min-width:150px}#tools.open #extra{display:grid}#extra .tb{text-align:left;font-size:16px;height:48px;padding:0 14px;color:var(--ink)}
+ #sync:not([data-s=off]){display:none}#sync{padding-bottom:4px}
+ #days{padding:2px 12px 8px;gap:4px;border-bottom:1px solid var(--line)}.day{height:48px}.day b{font-size:17px}.day span{font-size:12px}
+ #body{padding:14px 16px 110px}
+ #tabs{order:9;border:0;border-top:1px solid var(--line);padding:0 8px env(safe-area-inset-bottom);display:grid;grid-template-columns:repeat(3,1fr)}#tabs button{height:54px;padding:0;text-align:center;border:0;border-top:3px solid transparent;margin:-1px 0 0;font-size:15px}
+ h2{font-size:20px}
+ .now{display:grid;gap:10px;background:var(--soft);border-radius:14px;padding:12px;margin:10px 0}.now .main{padding:0}.now b{display:block;font-size:19px;line-height:1.35;overflow-wrap:anywhere}.now .btn{justify-content:center;height:48px;font-size:16px;font-weight:700}
+ .info{margin:6px 0 4px}.info summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--acc);font-weight:500;text-decoration:underline;text-underline-offset:3px}.info p{font-size:15px}
+ .stop.ph{display:grid;grid-template-columns:54px minmax(0,1fr);gap:0;padding:8px 0}.when{display:flex;flex-direction:column;align-items:flex-start}.when b{font-size:17px;line-height:1.5}.when small{font-size:12px;color:var(--mut);line-height:1.2}.when .grip{width:44px;margin-left:-10px}
+ .what{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;align-content:start}.what>.main,.do{grid-column:1}.pic{grid-column:2;grid-row:1/3;align-self:start}.pic .th{margin:2px 0 0;float:none;display:block}.ph .edit{grid-column:1/-1}
+ .ph .main{padding:0}.ph .flag{display:block}.ph .nm{font-size:17px}.th{width:92px;height:76px}
+ .nx{background:var(--soft);border-radius:12px;margin:0 -8px;padding:10px 8px!important}.tag{display:block;color:var(--acc);font-size:14px;font-weight:700}
+ .do{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.do .btn{min-width:68px;justify-content:center;text-align:center}.do .go{color:var(--acc);font-weight:700;border-color:var(--acc)}
+ .ph .edit{padding:10px 0 4px}.ph .edit label{width:100%}
+ .leg{margin-left:54px}.leg a{display:inline-flex;align-items:center;min-height:36px;text-underline-offset:3px;font-size:14px}.anch{padding:4px 0}
+ .btn.wide{width:100%;text-align:center;margin-top:16px;height:48px}
+ .pi{grid-template-columns:minmax(0,1fr);gap:8px;padding:12px 0}.pi .grip{display:none}.pi .main{padding:0}.pi select{width:auto;min-width:130px;justify-self:start}.pi>.btn{justify-self:start}
+ .filters:nth-of-type(2){flex-wrap:nowrap;overflow-x:auto;margin:0 -16px 12px;padding:0 16px;scrollbar-width:none}.chip{flex:none}
+ #shade{display:block;position:fixed;inset:0;background:rgba(8,24,20,.45);opacity:0;visibility:hidden;transition:opacity .22s,visibility .22s;z-index:10}.shade #shade{opacity:1;visibility:visible}
+ #map{position:fixed;z-index:12;top:0;bottom:0;right:0;width:calc(100% - 44px);transform:translateX(100%);transition:transform .28s cubic-bezier(.2,.8,.3,1);box-shadow:none}.mapon #map{transform:none;box-shadow:var(--shadow)}
+ #pull{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;position:fixed;z-index:13;right:0;bottom:calc(84px + env(safe-area-inset-bottom));width:44px;height:76px;border-radius:12px 0 0 12px;background:var(--acc);color:var(--accink);font-size:13px;font-weight:700;touch-action:none;transition:right .28s cubic-bezier(.2,.8,.3,1);box-shadow:var(--shadow)}.mapon #pull{right:calc(100% - 44px)}
+ #legend{display:none}#ctl{right:8px;top:calc(8px + env(safe-area-inset-top))}.grp button{padding:0 11px}#osm{bottom:6px;top:auto;left:6px;right:auto}
+ #card{position:fixed;z-index:20;left:0;bottom:0;width:100%;max-height:86dvh;padding:14px 16px calc(18px + env(safe-area-inset-bottom));border-radius:16px 16px 0 0;transform:translateY(100%);overscroll-behavior:contain;transition:transform .26s cubic-bezier(.2,.8,.3,1),opacity .18s,visibility .26s}.mapon #card{max-height:52dvh}
+ #card figure{margin:-14px -16px 12px}#card figcaption{padding:4px 16px 0}.mapon #card figure img{height:120px}
+ #toast{bottom:calc(68px + env(safe-area-inset-bottom));width:max-content}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -138,11 +160,12 @@ body.drag{user-select:none;cursor:grabbing}
 <div id="app">
 <main id="side">
  <div class="weave" aria-hidden="true"></div>
- <header><div class="htop"><h1>台湾六日</h1><div class="tools"><button class="tb" data-a="undo" id="undo">撤销</button><button class="tb" data-a="share">分享</button><button class="tb" data-a="copy">复制</button><button class="tb" data-a="reset">还原</button></div></div><p id="sync" role="status">正在打开行程</p></header>
+ <header><div class="htop"><h1>台湾六日</h1><div class="tools" id="tools"><button class="tb" data-a="undo" id="undo">撤销</button><button class="tb" id="menu" data-a="menu" aria-expanded="false" aria-controls="extra">更多</button><div id="extra"><button class="tb" data-a="share">分享</button><button class="tb" data-a="copy">复制</button><button class="tb" data-a="reset">还原</button></div></div></div><p id="sync" role="status">正在打开行程</p></header>
  <nav id="days" aria-label="选择日期"></nav>
  <div id="tabs" role="tablist"></div>
  <div id="body" tabindex="-1"></div>
 </main>
+<div id="shade"></div>
 <section id="map" aria-label="3D 地图">
  <div id="load">正在搭 3D 地图</div>
  <canvas id="gl" tabindex="0" aria-label="台湾 3D 地图。拖动平移，滚轮缩放，按住右键或 Shift 拖动旋转，方向键也能平移。"></canvas>
@@ -153,6 +176,7 @@ body.drag{user-select:none;cursor:grabbing}
  <div id="osm">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></div>
  <div id="card" role="region" aria-label="地点详情"></div>
 </section>
+<button id="pull" aria-expanded="false" aria-controls="map"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 5l5-2 5 2 5-2v12l-5 2-5-2-5 2zM7.5 3v12M12.5 5v12"/></svg><span>地图</span></button>
 </div>
 <div id="toast" role="status"></div>
 <script src="data.js"></script>
